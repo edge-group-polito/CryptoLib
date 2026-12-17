@@ -1713,6 +1713,10 @@ int32_t Crypto_check_buffer_size(uint8_t *buf, uint16_t required)
 #endif
         mc_if->mc_log(status);
     }
+#else
+    // Bare metal: size of buf unknown, the caller must provide at least required bytes
+    (void)buf;
+    (void)required;
 #endif
     return status;
 }
