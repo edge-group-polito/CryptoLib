@@ -93,7 +93,7 @@ typedef struct
     uint8_t  acs_len : 8;     // Authentication Cipher Suite Length
     uint8_t  acs;             // Authentication Cipher Suite (algorithm / mode ID)
     uint16_t abm_len : 16;    // Authentication Bit Mask Length
-    uint8_t  abm[ABM_SIZE];   // Authentication Bit Mask (Primary Hdr. through Security Hdr.)
+    uint8_t  abm[ABM_SIZE] __attribute__((aligned(8))); // Authentication Bit Mask (Primary Hdr. through Security Hdr.)
     uint8_t  null_arsn : 1;   // Flag for NULL ARSN
     uint8_t  arsn_len : 8;    // Anti-Replay Seq Num Length
     uint8_t  arsn[ARSN_SIZE]; // Anti-Replay Seq Num

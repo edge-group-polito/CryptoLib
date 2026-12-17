@@ -911,7 +911,7 @@ int32_t Crypto_TM_ApplySecurity(uint8_t *pTfBuffer, uint16_t len_ingest)
 {
     int32_t                status  = CRYPTO_LIB_SUCCESS;
     int                    mac_loc = 0;
-    uint8_t                aad[1786];
+    uint8_t                aad[1786] __attribute__((aligned(8)));
     uint16_t               aad_len         = 0;
     int                    i               = 0;
     uint16_t               data_loc        = 0;
@@ -2024,7 +2024,7 @@ int32_t Crypto_TM_ProcessSecurity(uint8_t *p_ingest, uint16_t len_ingest, TM_t *
 {
     // Local Variables
     int32_t                status = CRYPTO_LIB_SUCCESS;
-    uint8_t                aad[1786];
+    uint8_t                aad[1786] __attribute__((aligned(8)));
     uint16_t               aad_len  = 0;
     uint16_t               byte_idx = 0;
     uint8_t                ecs_is_aead_algorithm;
