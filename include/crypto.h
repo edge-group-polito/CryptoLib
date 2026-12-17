@@ -290,6 +290,7 @@ int32_t Crypto_MC_status(uint8_t *ingest);
 int32_t Crypto_MC_dump(uint8_t *ingest);
 int32_t Crypto_MC_erase(uint8_t *ingest);
 int32_t Crypto_MC_selftest(uint8_t *ingest);
+extern int32_t (*Crypto_MC_algo_selftest)(void);
 int32_t Crypto_SA_readARSN(uint8_t *ingest);
 int32_t Crypto_MC_resetalarm(void);
 

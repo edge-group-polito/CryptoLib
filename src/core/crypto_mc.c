@@ -226,6 +226,9 @@ int32_t Crypto_MC_erase(uint8_t *ingest)
     return CRYPTO_LIB_SUCCESS;
 }
 
+// Known-answer tests of the algorithms, set by the cryptography backend (NULL: none)
+int32_t (*Crypto_MC_algo_selftest)(void) = NULL;
+
 /**
  * @brief Function: Crypto_MC_selftest
  * @param ingest: uint8_t*
@@ -240,7 +243,10 @@ int32_t Crypto_MC_selftest(uint8_t *ingest)
     uint8_t count  = 0;
     uint8_t result = ST_OK;
 
-    // TODO: Perform test
+    if (Crypto_MC_algo_selftest != NULL && Crypto_MC_algo_selftest() != CRYPTO_LIB_SUCCESS)
+    {
+        result = ST_NOK;
+    }
 
     // Prepare for Reply
     sdls_frame.tlv_pdu.hdr.pdu_len = SDLS_MC_ST_RPLY_SIZE * BYTE_LEN;
