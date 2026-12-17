@@ -2229,6 +2229,7 @@ int32_t Crypto_TM_ProcessSecurity(uint8_t *p_ingest, uint16_t len_ingest, TM_t *
             return status;
         }
 
+        pp_processed_frame->tm_sec_header.pad = 0;
         for (int i = 0; i < sa_ptr->shplf_len; i++)
         {
             pp_processed_frame->tm_sec_header.pad =
@@ -2267,7 +2268,8 @@ int32_t Crypto_TM_ProcessSecurity(uint8_t *p_ingest, uint16_t len_ingest, TM_t *
         // NOTE: This size itself is not the length for authentication
         Crypto_TM_Calc_PDU_MAC(&pdu_len, byte_idx, sa_ptr, &mac_loc);
 
-        if (tm_current_managed_parameters_struct.max_frame_size < pdu_len)
+        if (tm_current_managed_parameters_struct.max_frame_size < pdu_len ||
+            pp_processed_frame->tm_sec_header.pad > pdu_len)
         {
             status = CRYPTO_LIB_ERR_TM_FRAME_LENGTH_UNDERFLOW;
             mc_if->mc_log(status);

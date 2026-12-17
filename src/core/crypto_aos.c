@@ -1475,6 +1475,7 @@ int32_t Crypto_AOS_ProcessSecurity(uint8_t *p_ingest, uint16_t len_ingest, AOS_t
     memcpy(p_new_dec_frame + byte_idx, &(p_ingest[byte_idx]), sa_ptr->shsnf_len);
     byte_idx += sa_ptr->shsnf_len;
 
+    pp_processed_frame->aos_sec_header.pad = 0;
     for (int i = 0; i < sa_ptr->shplf_len; i++)
     {
         pp_processed_frame->aos_sec_header.pad = (pp_processed_frame->aos_sec_header.pad << 8) | p_ingest[byte_idx + i];
@@ -1540,9 +1541,17 @@ int32_t Crypto_AOS_ProcessSecurity(uint8_t *p_ingest, uint16_t len_ingest, AOS_t
         pdu_len -= 2;
     }
 
-    if (pdu_len >= aos_current_managed_parameters_struct.max_frame_size)
+    if (pdu_len >= aos_current_managed_parameters_struct.max_frame_size ||
+        pp_processed_frame->aos_sec_header.pad > pdu_len)
     {
-        return CRYPTO_LIB_ERR_AOS_FRAME_LENGTH_UNDERFLOW;
+        status = CRYPTO_LIB_ERR_AOS_FRAME_LENGTH_UNDERFLOW;
+        mc_if->mc_log(status);
+        free(p_new_dec_frame);
+        if (crypto_config_global.sa_type == SA_TYPE_MARIADB)
+        {
+            free(sa_ptr);
+        }
+        return status;
     }
 
     // If MAC exists, comes immediately after pdu
