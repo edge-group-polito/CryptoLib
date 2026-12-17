@@ -31,7 +31,6 @@
 
 // Forward declarations
 static int32_t  Crypto_TM_Validate_Auth_Mask(const uint8_t *abm_buffer, uint16_t abm_len, uint16_t frame_len);
-static uint16_t Crypto_TM_FECF_Calculate(const uint8_t *data, uint16_t length, uint8_t is_encrypted);
 int32_t         Crypto_TM_FECF_Validate(uint8_t *p_ingest, uint16_t len_ingest, SecurityAssociation_t *sa_ptr);
 
 /**
@@ -2487,45 +2486,6 @@ uint32_t Crypto_Prepare_TM_AAD(const uint8_t *buffer, uint16_t len_aad, const ui
 }
 
 /**
- * @brief Function: Crypto_TM_FECF_Calculate
- * Calculates FECF over frame data per CCSDS 132.0-B-3
- * @param data: const uint8_t*
- * @param length: uint16_t
- * @param is_encrypted: uint8_t
- * @return uint16_t: Calculated FECF
- *
- * CCSDS Compliance: CCSDS 132.0-B-3 Section 4.1.4 (Frame Error Control Field)
- **/
-static uint16_t Crypto_TM_FECF_Calculate(const uint8_t *data, uint16_t length, uint8_t is_encrypted)
-{
-    uint16_t crc = 0xFFFF;
-    uint16_t i;
-    uint8_t  byte;
-
-    // For encrypted data, FECF is calculated over the ciphertext
-    // This parameter allows for future encryption-specific FECF calculation if needed
-    (void)is_encrypted; // Silence unused parameter warning while maintaining API
-
-    for (i = 0; i < length; i++)
-    {
-        byte = data[i];
-        crc ^= (byte << 8);
-        for (uint8_t j = 0; j < 8; j++)
-        {
-            if (crc & 0x8000)
-            {
-                crc = (crc << 1) ^ 0x1021; // CRC-16-CCITT polynomial
-            }
-            else
-            {
-                crc <<= 1;
-            }
-        }
-    }
-    return crc;
-}
-
-/**
  * @brief Function: Crypto_TM_FECF_Validate
  * Validates FECF in frame per CCSDS requirements
  * @param p_ingest: uint8_t* - Input frame
@@ -2538,6 +2498,7 @@ static uint16_t Crypto_TM_FECF_Calculate(const uint8_t *data, uint16_t length, u
 int32_t Crypto_TM_FECF_Validate(uint8_t *p_ingest, uint16_t len_ingest, SecurityAssociation_t *sa_ptr)
 {
     int32_t status = CRYPTO_LIB_SUCCESS;
+    (void)sa_ptr; // FECF over the frame as received, whatever the SA
 
     if (tm_current_managed_parameters_struct.has_fecf == TM_HAS_FECF)
     {
@@ -2547,8 +2508,7 @@ int32_t Crypto_TM_FECF_Validate(uint8_t *p_ingest, uint16_t len_ingest, Security
         if (crypto_config_tm.crypto_check_fecf == TM_CHECK_FECF_TRUE)
         {
             // Calculate FECF over appropriate data
-            uint8_t  is_encrypted    = (sa_ptr->est == 1);
-            uint16_t calculated_fecf = Crypto_TM_FECF_Calculate(p_ingest, len_ingest - 2, is_encrypted);
+            uint16_t calculated_fecf = Crypto_Calc_FECF(p_ingest, len_ingest - 2);
 
             // Compare FECFs
             if (received_fecf != calculated_fecf)

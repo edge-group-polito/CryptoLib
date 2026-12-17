@@ -57,6 +57,10 @@
 #define GVCID_MAX_PARAM_SIZE 100
 #define CRC32TBL_SIZE        256
 #define CRC16TBL_SIZE        256
+// CRYPTOLIB_CRC16_IMPL: bit by bit (also if undefined), table, Zbc instructions
+#define CRYPTOLIB_CRC16_BIT  0
+#define CRYPTOLIB_CRC16_TAB  1
+#define CRYPTOLIB_CRC16_ASM  2
 
 /*
 ** User Prototypes

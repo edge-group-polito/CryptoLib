@@ -451,6 +451,10 @@ int32_t Crypto_Get_Sdls_Ep_Reply(uint8_t *buffer, uint16_t *length)
  **/
 uint16_t Crypto_Calc_FECF(const uint8_t *ingest, int len_ingest)
 {
+#if CRYPTOLIB_CRC16_IMPL != CRYPTOLIB_CRC16_BIT
+    // Same CRC with the table or Zbc
+    uint16_t fecf = Crypto_Calc_CRC16((uint8_t *)ingest, len_ingest);
+#else
     uint16_t fecf = 0xFFFF;
     uint16_t poly = 0x1021; // This polynomial is (CRC-CCITT) for ESA testing, may not match standard protocol
     uint8_t  bit;
@@ -471,6 +475,7 @@ uint16_t Crypto_Calc_FECF(const uint8_t *ingest, int len_ingest)
             }
         }
     }
+#endif
 
 #ifdef FECF_DEBUG
     int x;
@@ -488,6 +493,36 @@ uint16_t Crypto_Calc_FECF(const uint8_t *ingest, int len_ingest)
     return fecf;
 }
 
+#if CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_ASM
+// Zbc and Zbb instructions, unknown to the assembler
+static inline uint64_t clmul(uint64_t a, uint64_t b)
+{
+    uint64_t r;
+    __asm__(".insn r 0x33, 1, 5, %0, %1, %2" : "=r"(r) : "r"(a), "r"(b));
+    return r;
+}
+
+static inline uint64_t clmulh(uint64_t a, uint64_t b)
+{
+    uint64_t r;
+    __asm__(".insn r 0x33, 3, 5, %0, %1, %2" : "=r"(r) : "r"(a), "r"(b));
+    return r;
+}
+
+static inline uint64_t rev8(uint64_t a)
+{
+    uint64_t r;
+    __asm__(".insn i 0x13, 5, %0, %1, 0x6B8" : "=r"(r) : "r"(a));
+    return r;
+}
+
+// d * x^16 mod P = 0x11021 (Barrett, with floor(x^80 / P))
+static inline uint16_t crc16_reduce(uint64_t d)
+{
+    return (uint16_t)clmul(d ^ clmulh(d, 0x11303471A041B343UL), 0x1021);
+}
+#endif
+
 /**
  * @brief Function: Crypto_Calc_CRC16
  * Calculates CRC16
@@ -499,6 +534,7 @@ uint16_t Crypto_Calc_FECF(const uint8_t *ingest, int len_ingest)
  **/
 uint16_t Crypto_Calc_CRC16(uint8_t *data, int size)
 { // Code provided by ESA
+#if CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_TAB
     uint16_t crc = 0xFFFF;
 
     for (; size > 0; size--)
@@ -507,6 +543,30 @@ uint16_t Crypto_Calc_CRC16(uint8_t *data, int size)
     }
 
     return crc;
+#elif CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_ASM
+    uint16_t crc = 0xFFFF;
+    uint64_t word;
+
+    // 8 aligned bytes at a time, single bytes before and after
+    for (; size > 0 && ((uintptr_t)data & 7) != 0; size--)
+    {
+        crc = (crc << BYTE_LEN) ^ crc16_reduce((crc >> BYTE_LEN) ^ *data++);
+    }
+    for (; size >= 8; size -= 8, data += 8)
+    {
+        memcpy(&word, __builtin_assume_aligned(data, 8), 8);
+        crc = crc16_reduce(rev8(word) ^ ((uint64_t)crc << 48));
+    }
+    for (; size > 0; size--)
+    {
+        crc = (crc << BYTE_LEN) ^ crc16_reduce((crc >> BYTE_LEN) ^ *data++);
+    }
+
+    return crc;
+#else
+    // Same CRC bit by bit
+    return Crypto_Calc_FECF(data, size);
+#endif
 }
 
 uint8_t Crypto_gf_mul(uint8_t a, uint8_t b)

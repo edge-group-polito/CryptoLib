@@ -1139,12 +1139,20 @@ int32_t Crypto_Local_Init(void)
  */
 int32_t Crypto_Calc_CRC_Init_Table(void)
 {
-    uint16_t     val;
+    // Tables only if used (CRYPTOLIB_CRC32_TABLE, CRYPTOLIB_CRC16_IMPL)
+#ifdef CRYPTOLIB_CRC32_TABLE
     uint32_t     poly = 0xEDB88320;
     uint32_t     crc;
-    unsigned int i;
     unsigned int j;
+#endif
+#if CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_TAB
+    uint16_t     val;
+#endif
+#if defined(CRYPTOLIB_CRC32_TABLE) || CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_TAB
+    unsigned int i;
+#endif
 
+#ifdef CRYPTOLIB_CRC32_TABLE
     // http://create.stephan-brumme.com/crc32/
     for (i = 0; i <= 0xFF; i++)
     {
@@ -1155,7 +1163,9 @@ int32_t Crypto_Calc_CRC_Init_Table(void)
         }
         crc32Table[i] = crc;
     }
+#endif
 
+#if CRYPTOLIB_CRC16_IMPL == CRYPTOLIB_CRC16_TAB
     // Code provided by ESA
     for (i = 0; i < 256; i++)
     {
@@ -1178,6 +1188,7 @@ int32_t Crypto_Calc_CRC_Init_Table(void)
             val ^= 0x9188;
         crc16Table[i] = val;
     }
+#endif
 
     return CRYPTO_LIB_SUCCESS;
 }
