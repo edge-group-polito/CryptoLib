@@ -1975,7 +1975,7 @@ int32_t Crypto_TC_ProcessSecurity_Cam(uint8_t *ingest, int *len_ingest, TC_t *tc
     SecurityAssociation_t *sa_ptr          = NULL;
     uint8_t                sa_service_type = -1;
     uint8_t               *aad             = NULL;
-    uint16_t               aad_len;
+    uint16_t               aad_len         = 0;
     uint32_t               encryption_cipher;
     uint8_t                ecs_is_aead_algorithm = -1;
     crypto_key_t          *ekp                   = NULL;
